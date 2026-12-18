@@ -47,7 +47,11 @@ class CalculatePointsResponse(BaseModel):
 
     @property
     def is_successful(self) -> bool:
-        """Return True if responseCode indicates success (e.g.,  200)."""
+        """Return True if responseCode indicates success.
+
+        The calculate-points endpoint reports success with "200", unlike the
+        redeem endpoint, which uses "6000" (per the early Daraja portal docs).
+        """
         return str(self.header.responseCode) == "200"
 
 
@@ -83,5 +87,9 @@ class RedeemPointsResponse(BaseModel):
 
     @property
     def is_successful(self) -> bool:
-        """Return True if responseCode indicates success (6000)."""
+        """Return True if responseCode indicates success.
+
+        The redeem endpoint reports success with "6000", unlike the
+        calculate-points endpoint, which uses "200" (per the early Daraja portal docs).
+        """
         return str(self.header.responseCode) == "6000"
