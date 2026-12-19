@@ -125,6 +125,11 @@ const sidebars: SidebarsConfig = {
       id: 'webhooks-best-practices',
       label: 'Webhooks Best Practices',
     },
+    {
+      type: 'doc',
+      id: 'erp-integration',
+      label: 'Using mpesakit with an ERP',
+    },
   ],
 };
 
