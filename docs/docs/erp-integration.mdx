@@ -1,0 +1,101 @@
+---
+title: Using mpesakit with an ERP
+---
+
+# Using mpesakit with an ERP (ERPNext, Odoo and similar)
+
+An ERP usually needs the same two things from M-Pesa: **ask the customer to pay an invoice**, and **mark that invoice paid when the money arrives**. mpesakit covers both with STK Push and its callback model. This page shows the pattern. The code that talks to your ERP (`mark_invoice_paid` below) is yours to write, because it differs per ERP.
+
+## The flow
+
+1. A user clicks **Pay with M-Pesa** on an invoice.
+2. Your code sends an STK Push and **saves the `CheckoutRequestID` against the invoice**.
+3. The customer enters their PIN on their phone.
+4. Safaricom calls your callback URL. You look up the invoice by `CheckoutRequestID` and mark it paid.
+
+Step 2 is the one people forget. The callback does not carry your invoice number, so without the saved `CheckoutRequestID` you cannot tell which invoice was paid.
+
+## 1. Request the payment
+
+```python
+import os
+from mpesakit import MpesaClient
+from mpesakit.mpesa_express import TransactionType
+
+client = MpesaClient(
+    consumer_key=os.getenv("MPESA_CONSUMER_KEY"),
+    consumer_secret=os.getenv("MPESA_CONSUMER_SECRET"),
+    environment="sandbox",
+)
+
+def request_payment(invoice_id: str, phone: str, amount: int) -> None:
+    response = client.stk_push(
+        business_short_code=int(os.getenv("MPESA_SHORTCODE")),
+        passkey=os.getenv("MPESA_PASSKEY"),
+        transaction_type=TransactionType.CUSTOMER_PAYBILL_ONLINE,
+        amount=amount,
+        party_a=phone,
+        party_b=os.getenv("MPESA_SHORTCODE"),
+        phone_number=phone,
+        callback_url="https://your-erp.example.com/mpesa/stk-callback",
+        account_reference=invoice_id[:12],  # shown to the customer
+        transaction_desc="Invoice payment",
+    )
+    if not response.is_successful:
+        raise RuntimeError(response.CustomerMessage or response.ResponseDescription)
+
+    # Remember which invoice this request belongs to.
+    save_pending_payment(
+        checkout_request_id=response.CheckoutRequestID,
+        invoice_id=invoice_id,
+    )
+```
+
+`save_pending_payment` can be a custom field on the invoice, or a small table of its own. Both work.
+
+## 2. Handle the callback
+
+```python
+from fastapi import FastAPI, HTTPException, Request
+from mpesakit.mpesa_express import StkPushSimulateCallback
+from mpesakit.security.ip_whitelist import is_mpesa_ip_allowed
+
+app = FastAPI()
+
+@app.post("/mpesa/stk-callback")
+async def stk_callback(request: Request):
+    if not is_mpesa_ip_allowed(request.client.host):
+        raise HTTPException(status_code=403, detail="IP not allowed")
+
+    callback = StkPushSimulateCallback.model_validate(await request.json())
+    result = callback.Body.stkCallback
+    pending = find_pending_payment(result.CheckoutRequestID)
+
+    # Unknown, or already handled: acknowledge and do nothing.
+    if pending is None or pending.is_processed:
+        return {"ResultCode": 0, "ResultDesc": "Accepted"}
+
+    if callback.is_successful:
+        mark_invoice_paid(
+            invoice_id=pending.invoice_id,
+            amount=callback.amount,
+            reference=callback.mpesa_receipt_number,  # e.g. "QGH7ABC123"
+        )
+    else:
+        mark_payment_failed(pending.invoice_id, reason=result.ResultDesc)
+
+    pending.mark_processed()
+    return {"ResultCode": 0, "ResultDesc": "Accepted"}
+```
+
+## Things that go wrong in practice
+
+- **Duplicate callbacks.** Safaricom can send the same callback more than once. The `is_processed` check above is what stops an invoice being paid twice. Make that check and `mark_processed` atomic (for example in one database transaction), so two callbacks arriving together cannot both pass it.
+- **Callback never arrives.** The customer may close the prompt, or your server may be unreachable. Keep pending payments that are a few minutes old, and ask [STK Query](/mpesa-express/stk-query) for the result. Do not leave the invoice unpaid forever.
+- **Wrong amount.** Compare `callback.amount` with the invoice total before marking it paid. Customers can change what they pay on some channels.
+- **Always answer quickly with `ResultCode: 0`.** Do the slow ERP work after you have recorded the callback, or in a background job.
+- **Use HTTPS and the IP check.** See [Webhooks Best Practices](/webhooks-best-practices).
+
+:::note
+Official ERP connectors don't exist yet. If you build one as a separate package, open an issue and we will link it from here. Discussion: [Integrating mpesakit with open-source ERPs](https://github.com/Byte-Barn/mpesakit/discussions/191).
+:::
