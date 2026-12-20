@@ -1,38 +1,33 @@
 """MpesaClient: A unified client for M-PESA services."""
 
+from functools import cached_property
+from typing import TYPE_CHECKING
+
 from mpesakit.auth import TokenManager, AsyncTokenManager
 from mpesakit.http_client import MpesaHttpClient, MpesaAsyncHttpClient
 from mpesakit.http_client._retry import DEFAULT_MAX_RETRIES
-from mpesakit.services import (
-    B2BService,
-    AsyncB2BService,
-    B2CService,
-    AsyncB2CService,
-    BalanceService,
-    AsyncBalanceService,
-    BillService,
-    AsyncBillService,
-    C2BService,
-    AsyncC2BService,
-    DynamicQRCodeService,
-    AsyncDynamicQRCodeService,
-    IMSIService,
-    AsyncIMSIService,
-    BongaService,
-    AsyncBongaService,
-    StkPushService,
-    AsyncStkPushService,
-    RatibaService,
-    AsyncRatibaService,
-    ReversalService,
-    AsyncReversalService,
-    SwapService,
-    AsyncSwapService,
-    TaxService,
-    AsyncTaxService,
-    TransactionService,
-    AsyncTransactionService,
-)
+
+if TYPE_CHECKING:
+    from mpesakit.services.b2b import AsyncB2BService, B2BService
+    from mpesakit.services.b2c import AsyncB2CService, B2CService
+    from mpesakit.services.balance import AsyncBalanceService, BalanceService
+    from mpesakit.services.bill import AsyncBillService, BillService
+    from mpesakit.services.c2b import AsyncC2BService, C2BService
+    from mpesakit.services.dynamic_qr import (
+        AsyncDynamicQRCodeService,
+        DynamicQRCodeService,
+    )
+    from mpesakit.services.express import AsyncStkPushService, StkPushService
+    from mpesakit.services.imsi import AsyncIMSIService, IMSIService
+    from mpesakit.services.lipa_na_bonga import AsyncBongaService, BongaService
+    from mpesakit.services.ratiba import AsyncRatibaService, RatibaService
+    from mpesakit.services.reversal import AsyncReversalService, ReversalService
+    from mpesakit.services.swap import AsyncSwapService, SwapService
+    from mpesakit.services.tax import AsyncTaxService, TaxService
+    from mpesakit.services.transaction import (
+        AsyncTransactionService,
+        TransactionService,
+    )
 
 
 class MpesaCallbackMixin:
@@ -161,7 +156,7 @@ class MpesaClient(MpesaCallbackMixin):
         use_session: bool = False,
         max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
-        """Initialize the MpesaClient with all service facades."""
+        """Initialize the client. Service facades are created on first use."""
         self.http_client = MpesaHttpClient(
             env=environment, use_session=use_session, max_retries=max_retries
         )
@@ -171,75 +166,139 @@ class MpesaClient(MpesaCallbackMixin):
             consumer_secret=consumer_secret,
         )
 
-        # express => M-PESA STK Push
-        self.express = StkPushService(
-            http_client=self.http_client, token_manager=self.token_manager
-        )
-        self.stk_push = self.express.push  # Alias for convenience
-        self.stk_query = self.express.query  # Alias for convenience
+    @cached_property
+    def express(self) -> "StkPushService":
+        """M-PESA STK Push."""
+        from mpesakit.services.express import StkPushService
 
-        # b2c => M-PESA Business to Customer services
-        self.b2c = B2CService(
+        return StkPushService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # b2b => M-PESA Business to Business services
-        self.b2b = B2BService(
+    @cached_property
+    def stk_push(self):
+        """Alias for ``express.push``."""
+        return self.express.push
+
+    @cached_property
+    def stk_query(self):
+        """Alias for ``express.query``."""
+        return self.express.query
+
+    @cached_property
+    def b2c(self) -> "B2CService":
+        """M-PESA Business to Customer services."""
+        from mpesakit.services.b2c import B2CService
+
+        return B2CService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # transaction => M-PESA Transaction status services
-        self.transactions = TransactionService(
+    @cached_property
+    def b2b(self) -> "B2BService":
+        """M-PESA Business to Business services."""
+        from mpesakit.services.b2b import B2BService
+
+        return B2BService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # tax => M-PESA Tax services
-        self.tax = TaxService(
+    @cached_property
+    def transactions(self) -> "TransactionService":
+        """M-PESA Transaction status services."""
+        from mpesakit.services.transaction import TransactionService
+
+        return TransactionService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # balance => M-PESA Account balance services
-        self.balance = BalanceService(
+    @cached_property
+    def tax(self) -> "TaxService":
+        """M-PESA Tax services."""
+        from mpesakit.services.tax import TaxService
+
+        return TaxService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # reversal => M-PESA Transaction reversal services
-        self.reversal = ReversalService(
+    @cached_property
+    def balance(self) -> "BalanceService":
+        """M-PESA Account balance services."""
+        from mpesakit.services.balance import BalanceService
+
+        return BalanceService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # bill => M-PESA Bill services
-        self.bill = BillService(
+    @cached_property
+    def reversal(self) -> "ReversalService":
+        """M-PESA Transaction reversal services."""
+        from mpesakit.services.reversal import ReversalService
+
+        return ReversalService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # dynamic_qr => M-PESA Dynamic QR services
-        self.dynamic_qr = DynamicQRCodeService(
+    @cached_property
+    def bill(self) -> "BillService":
+        """M-PESA Bill services."""
+        from mpesakit.services.bill import BillService
+
+        return BillService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # c2b => M-PESA Customer to Business services
-        self.c2b = C2BService(
+    @cached_property
+    def dynamic_qr(self) -> "DynamicQRCodeService":
+        """M-PESA Dynamic QR services."""
+        from mpesakit.services.dynamic_qr import DynamicQRCodeService
+
+        return DynamicQRCodeService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # ratiba => M-PESA Ratiba services
-        self.ratiba = RatibaService(
+    @cached_property
+    def c2b(self) -> "C2BService":
+        """M-PESA Customer to Business services."""
+        from mpesakit.services.c2b import C2BService
+
+        return C2BService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # imsi => M-PESA IMSI services
-        self.imsi = IMSIService(
+    @cached_property
+    def ratiba(self) -> "RatibaService":
+        """M-PESA Ratiba services."""
+        from mpesakit.services.ratiba import RatibaService
+
+        return RatibaService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # swap => M-PESA Swap services
-        self.swap = SwapService(
+    @cached_property
+    def imsi(self) -> "IMSIService":
+        """M-PESA IMSI services."""
+        from mpesakit.services.imsi import IMSIService
+
+        return IMSIService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # bonga => M-PESA Lipa Na Bonga loyalty point services
-        self.bonga = BongaService(
+    @cached_property
+    def swap(self) -> "SwapService":
+        """M-PESA Swap services."""
+        from mpesakit.services.swap import SwapService
+
+        return SwapService(
+            http_client=self.http_client, token_manager=self.token_manager
+        )
+
+    @cached_property
+    def bonga(self) -> "BongaService":
+        """M-PESA Lipa Na Bonga loyalty point services."""
+        from mpesakit.services.lipa_na_bonga import BongaService
+
+        return BongaService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
@@ -254,7 +313,7 @@ class AsyncMpesaClient(MpesaCallbackMixin):
         environment: str = "sandbox",
         max_retries: int = DEFAULT_MAX_RETRIES,
     ) -> None:
-        """Initialize the AsyncMpesaClient with all service facades."""
+        """Initialize the client. Service facades are created on first use."""
         self.http_client = MpesaAsyncHttpClient(
             env=environment, max_retries=max_retries
         )
@@ -264,75 +323,139 @@ class AsyncMpesaClient(MpesaCallbackMixin):
             consumer_secret=consumer_secret,
         )
 
-        # express => M-PESA STK Push
-        self.express = AsyncStkPushService(
-            http_client=self.http_client, token_manager=self.token_manager
-        )
-        self.stk_push = self.express.push  # Alias for convenience
-        self.stk_query = self.express.query  # Alias for convenience
+    @cached_property
+    def express(self) -> "AsyncStkPushService":
+        """M-PESA STK Push."""
+        from mpesakit.services.express import AsyncStkPushService
 
-        # b2c => M-PESA Business to Customer services
-        self.b2c = AsyncB2CService(
+        return AsyncStkPushService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # b2b => M-PESA Business to Business services
-        self.b2b = AsyncB2BService(
+    @cached_property
+    def stk_push(self):
+        """Alias for ``express.push``."""
+        return self.express.push
+
+    @cached_property
+    def stk_query(self):
+        """Alias for ``express.query``."""
+        return self.express.query
+
+    @cached_property
+    def b2c(self) -> "AsyncB2CService":
+        """M-PESA Business to Customer services."""
+        from mpesakit.services.b2c import AsyncB2CService
+
+        return AsyncB2CService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # transaction => M-PESA Transaction status services
-        self.transactions = AsyncTransactionService(
+    @cached_property
+    def b2b(self) -> "AsyncB2BService":
+        """M-PESA Business to Business services."""
+        from mpesakit.services.b2b import AsyncB2BService
+
+        return AsyncB2BService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # tax => M-PESA Tax services
-        self.tax = AsyncTaxService(
+    @cached_property
+    def transactions(self) -> "AsyncTransactionService":
+        """M-PESA Transaction status services."""
+        from mpesakit.services.transaction import AsyncTransactionService
+
+        return AsyncTransactionService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # balance => M-PESA Account balance services
-        self.balance = AsyncBalanceService(
+    @cached_property
+    def tax(self) -> "AsyncTaxService":
+        """M-PESA Tax services."""
+        from mpesakit.services.tax import AsyncTaxService
+
+        return AsyncTaxService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # reversal => M-PESA Transaction reversal services
-        self.reversal = AsyncReversalService(
+    @cached_property
+    def balance(self) -> "AsyncBalanceService":
+        """M-PESA Account balance services."""
+        from mpesakit.services.balance import AsyncBalanceService
+
+        return AsyncBalanceService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # bill => M-PESA Bill services
-        self.bill = AsyncBillService(
+    @cached_property
+    def reversal(self) -> "AsyncReversalService":
+        """M-PESA Transaction reversal services."""
+        from mpesakit.services.reversal import AsyncReversalService
+
+        return AsyncReversalService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # dynamic_qr => M-PESA Dynamic QR services
-        self.dynamic_qr = AsyncDynamicQRCodeService(
+    @cached_property
+    def bill(self) -> "AsyncBillService":
+        """M-PESA Bill services."""
+        from mpesakit.services.bill import AsyncBillService
+
+        return AsyncBillService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # c2b => M-PESA Customer to Business services
-        self.c2b = AsyncC2BService(
+    @cached_property
+    def dynamic_qr(self) -> "AsyncDynamicQRCodeService":
+        """M-PESA Dynamic QR services."""
+        from mpesakit.services.dynamic_qr import AsyncDynamicQRCodeService
+
+        return AsyncDynamicQRCodeService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # ratiba => M-PESA Ratiba services
-        self.ratiba = AsyncRatibaService(
+    @cached_property
+    def c2b(self) -> "AsyncC2BService":
+        """M-PESA Customer to Business services."""
+        from mpesakit.services.c2b import AsyncC2BService
+
+        return AsyncC2BService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # imsi => M-PESA IMSI services
-        self.imsi = AsyncIMSIService(
+    @cached_property
+    def ratiba(self) -> "AsyncRatibaService":
+        """M-PESA Ratiba services."""
+        from mpesakit.services.ratiba import AsyncRatibaService
+
+        return AsyncRatibaService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # swap => M-PESA Swap services
-        self.swap = AsyncSwapService(
+    @cached_property
+    def imsi(self) -> "AsyncIMSIService":
+        """M-PESA IMSI services."""
+        from mpesakit.services.imsi import AsyncIMSIService
+
+        return AsyncIMSIService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
-        # bonga => M-PESA Lipa Na Bonga loyalty point services
-        self.bonga = AsyncBongaService(
+    @cached_property
+    def swap(self) -> "AsyncSwapService":
+        """M-PESA Swap services."""
+        from mpesakit.services.swap import AsyncSwapService
+
+        return AsyncSwapService(
+            http_client=self.http_client, token_manager=self.token_manager
+        )
+
+    @cached_property
+    def bonga(self) -> "AsyncBongaService":
+        """M-PESA Lipa Na Bonga loyalty point services."""
+        from mpesakit.services.lipa_na_bonga import AsyncBongaService
+
+        return AsyncBongaService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
