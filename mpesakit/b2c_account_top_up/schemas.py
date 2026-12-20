@@ -254,7 +254,7 @@ class B2CAccountTopUpTimeoutResultMetadata(BaseModel):
     """Result metadata for B2C Account TopUp timeout callback."""
 
     ResultType: int = Field(..., description="Type of result, 1 indicates timeout.")
-    ResultCode: str = Field(..., description="Result code, 1 indicates timeout.")
+    ResultCode: int | str = Field(..., description="Result code, 1 indicates timeout.")
     ResultDesc: str = Field(..., description="Description of the timeout event.")
     OriginatorConversationID: str = Field(
         ..., description="Unique request identifier assigned by Daraja."
