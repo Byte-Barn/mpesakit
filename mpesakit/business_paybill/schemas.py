@@ -262,8 +262,8 @@ class BusinessPayBillTimeoutCallback(BaseModel):
             "example": {
                 "Result": {
                     "ResultType": 1,
-                    "ResultCode": 2001,
-                    "ResultDesc": "The initiator information is invalid.",
+                    "ResultCode": 1,
+                    "ResultDesc": "The service request timed out.",
                     "OriginatorConversationID": "12337-23509183-5",
                     "ConversationID": "AG_20200120_0000657265d5fa9ae5c0",
                 }

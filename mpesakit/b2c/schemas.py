@@ -315,9 +315,9 @@ class B2CTimeoutCallback(BaseModel):
         json_schema_extra={
             "example": {
                 "Result": {
-                    "ResultType": 0,
-                    "ResultCode": 0,
-                    "ResultDesc": "The service request is processed successfully.",
+                    "ResultType": 1,
+                    "ResultCode": 1,
+                    "ResultDesc": "The service request timed out.",
                     "OriginatorConversationID": "12345-67890-1",
                     "ConversationID": "AG_20170717_00006c6f7f5b8b6b1a62",
                 }
