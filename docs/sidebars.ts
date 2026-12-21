@@ -65,8 +65,18 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: 'doc',
+          id: 'lipa_na_bonga',
+          label: 'Lipa Na Bonga',
+        },
+        {
+          type: 'doc',
           id: 'b2c',
           label: 'Business to Customer (B2C)',
+        },
+        {
+          type: 'doc',
+          id: 'b2p',
+          label: 'Business to Pochi (B2Pochi)',
         },
         {
           type: 'doc',
@@ -103,12 +113,27 @@ const sidebars: SidebarsConfig = {
           id: 'b2c-account-top-up',
           label: 'B2C Account Top Up',
         },
+        {
+          type: 'doc',
+          id: 'swap',
+          label: 'SIM Swap Detection',
+        },
+        {
+          type: 'doc',
+          id: 'imsi',
+          label: 'IMSI API',
+        },
       ],
     },
     {
       type: 'doc',
       id: 'webhooks-best-practices',
       label: 'Webhooks Best Practices',
+    },
+    {
+      type: 'doc',
+      id: 'erp-integration',
+      label: 'Using mpesakit with an ERP',
     },
   ],
 };

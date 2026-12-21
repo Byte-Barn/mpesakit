@@ -49,5 +49,11 @@
   },
   "engines": {
     "node": ">=18.0"
+  },
+  "overrides": {
+    "tinypool": "^2.1.2",
+    "serialize-javascript": "^7.1.5",
+    "websocket-driver": "^0.8.3",
+    "webpack-dev-middleware": "^7.4.6"
   }
 }

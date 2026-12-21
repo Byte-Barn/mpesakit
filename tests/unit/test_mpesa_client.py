@@ -13,9 +13,12 @@ from mpesakit.services import (
     BillService,
     C2BService,
     DynamicQRCodeService,
+    IMSIService,
+    BongaService,
     StkPushService,
     RatibaService,
     ReversalService,
+    SwapService,
     TaxService,
     TransactionService,
 )
@@ -120,7 +123,21 @@ def test_ratiba_service_instance(client):
     assert isinstance(client.ratiba, RatibaService)
 
 
-# Tests for callback processing methods
+def test_imsi_service_instance(client):
+    """Test that the ratiba service is an instance of RatibaService."""
+    assert isinstance(client.imsi, IMSIService)
+
+
+def test_swap_service_instance(client):
+    """Test that the swap service is an instance of SwapService."""
+    assert isinstance(client.swap, SwapService)
+
+
+def test_lipa_na_bonga_service_instance(client):
+    """Test that the lipa_na_bonga service is an instance of lipaNaBonga Service."""
+    assert isinstance(client.bonga, BongaService)
+
+
 class TestCallbackProcessing:
     """Tests for MpesaClient callback processing methods."""
 
@@ -340,13 +357,14 @@ class TestCallbackProcessing:
     def test_process_dynamic_qr_code_callback(self, client):
         """Test processing dynamic QR code callback payload."""
         payload = {
-            "ResponseCode": "00000000",
-            "ResponseDescription": "success",
-            "QRCode": "00000101010101010101",
+            "ResponseCode": "00",
+            "RequestID": "16738-27456357-1",
+            "ResponseDescription": "QR Code Successfully Generated.",
+            "QRCode": "base64-encoded-string",
         }
         result = client.process_dynamic_qr_code_callback(payload)
-        assert result.ResponseCode == "00000000"
-        assert result.ResponseDescription == "success"
+        assert result.ResponseCode == "00"
+        assert result.ResponseDescription == "QR Code Successfully Generated."
 
     def test_process_ratiba_service_callback(self, client):
         """Test processing ratiba service callback payload."""

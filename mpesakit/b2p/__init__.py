@@ -1,4 +1,4 @@
-from .b2p import B2P
+from .b2p import AsyncB2P, B2P
 from .schemas import (
     B2PCommandIDType,
     B2PRequest,
@@ -13,6 +13,7 @@ from .schemas import (
 
 __all__ = [
     "B2P",
+    "AsyncB2P",
     "B2PCommandIDType",
     "B2PRequest",
     "B2PResponse",

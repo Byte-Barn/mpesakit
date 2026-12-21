@@ -9,6 +9,7 @@ from mpesakit.services import (
     B2CService as B2CService,
     AsyncB2CService as AsyncB2CService,
     B2PService as B2PService,
+    AsyncB2PService as AsyncB2PService,
     BalanceService as BalanceService,
     AsyncBalanceService as AsyncBalanceService,
     BillService as BillService,
@@ -17,12 +18,18 @@ from mpesakit.services import (
     AsyncC2BService as AsyncC2BService,
     DynamicQRCodeService as DynamicQRCodeService,
     AsyncDynamicQRCodeService as AsyncDynamicQRCodeService,
+    IMSIService as IMSIService,
+    AsyncIMSIService as AsyncIMSIService,
+    BongaService as BongaService,
+    AsyncBongaService as AsyncBongaService,
     RatibaService as RatibaService,
     AsyncRatibaService as AsyncRatibaService,
     ReversalService as ReversalService,
     AsyncReversalService as AsyncReversalService,
     StkPushService as StkPushService,
     AsyncStkPushService as AsyncStkPushService,
+    SwapService as SwapService,
+    AsyncSwapService as AsyncSwapService,
     TaxService as TaxService,
     AsyncTaxService as AsyncTaxService,
     TransactionService as TransactionService,
@@ -36,6 +43,7 @@ class MpesaCallbackMixin:
     def process_account_balance_timeout(self, payload): ...
     def process_b2c_callback(self, payload): ...
     def process_b2p_callback(self, payload): ...
+    def process_b2p_timeout(self, payload): ...
     def process_b2b_callback(self, payload): ...
     def process_transactions_callback(self, payload): ...
     def process_bill_manager_callback(self, payload): ...
@@ -51,7 +59,7 @@ class MpesaClient(MpesaCallbackMixin):
     stk_push: Incomplete
     stk_query: Incomplete
     b2c: Incomplete
-    b2p: Incomplete
+    b2p: B2PService
     b2b: Incomplete
     transactions: Incomplete
     tax: Incomplete
@@ -61,6 +69,9 @@ class MpesaClient(MpesaCallbackMixin):
     dynamic_qr: Incomplete
     c2b: Incomplete
     ratiba: Incomplete
+    swap: Incomplete
+    imsi: Incomplete
+    bonga: Incomplete
     def __init__(
         self,
         consumer_key: str,
@@ -77,6 +88,7 @@ class AsyncMpesaClient(MpesaCallbackMixin):
     stk_push: Incomplete
     stk_query: Incomplete
     b2c: Incomplete
+    b2p: AsyncB2PService
     b2b: Incomplete
     transactions: Incomplete
     tax: Incomplete
@@ -86,6 +98,9 @@ class AsyncMpesaClient(MpesaCallbackMixin):
     dynamic_qr: Incomplete
     c2b: Incomplete
     ratiba: Incomplete
+    swap: Incomplete
+    imsi: Incomplete
+    bonga: Incomplete
     def __init__(
         self,
         consumer_key: str,

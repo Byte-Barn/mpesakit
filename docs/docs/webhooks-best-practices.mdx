@@ -40,6 +40,48 @@ This function should be used to guard your webhook endpoints before processing a
 
 ---
 
+### Validating Callback Payloads
+
+`MpesaClient` and `AsyncMpesaClient` expose `process_*` methods that validate an incoming Safaricom payload and return a typed Pydantic object, so you never parse the dictionary by hand.
+
+```python
+callback = client.process_stk_callback(payload)
+
+if callback.is_successful:
+    print("Payment confirmed")
+else:
+    print("Payment failed:", callback.Body.stkCallback.ResultDesc)
+```
+
+These methods only validate data. They make no network calls, so they behave the same on both clients and are never awaited, even inside an async webhook handler.
+
+| Method | Returns |
+|--------|---------|
+| `client.process_stk_callback(payload)` | `StkPushSimulateCallback` |
+| `client.process_stk_query_callback(payload)` | `StkPushQueryResponse` |
+| `client.process_b2c_callback(payload)` | `B2CResultCallback` |
+| `client.process_account_balance_callback(payload)` | `AccountBalanceResultCallback` |
+| `client.process_account_balance_timeout(payload)` | `AccountBalanceTimeoutCallback` |
+| `client.process_transactions_callback(payload)` | `TransactionStatusResultCallback` |
+| `client.process_reversal_callback(payload)` | `ReversalResultCallback` |
+| `client.process_tax_remittance_callback(payload)` | `TaxRemittanceResultCallback` |
+| `client.process_dynamic_qr_code_callback(payload)` | `DynamicQRGenerateResponse` |
+| `client.process_b2b_callback(payload)` | `B2BExpressCheckoutCallback` |
+| `client.process_bill_manager_callback(payload)` | `BillManagerPaymentNotificationRequest` |
+| `client.process_ratiba_service_callback(payload)` | `StandingOrderCallback` |
+
+---
+
+### Security Checklist
+
+- **Never commit credentials** to version control. Use environment variables or a secrets manager.
+- **Validate callbacks** with `is_mpesa_ip_allowed` so only Safaricom's IP ranges reach your handler.
+- **Use HTTPS** for every callback URL. Safaricom will not deliver to plain HTTP in production.
+- **Log transaction IDs** (`OriginatorConversationID`, `ConversationID`) for reconciliation and dispute resolution.
+- **Save the callback payload** before you return an acknowledgement, so a processing failure does not lose the payment.
+
+---
+
 ### Webhook Examples by Framework
 
 Below are secure implementations of M-Pesa webhook handlers using popular Python web frameworks.
