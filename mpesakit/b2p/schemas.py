@@ -58,7 +58,9 @@ class B2PRequest(BaseModel):
         default=B2PCommandIDType.BusinessPayToPochi.value,
         description="Type of transaction to perform.",
     )
-    Amount: int = Field(..., description="Amount to be sent to the customer wallet.")
+    Amount: int = Field(
+        ..., gt=0, description="Amount to be sent to the customer wallet."
+    )
     PartyA: int = Field(..., description="Shortcode sending the funds.")
     PartyB: int = Field(..., description="Mobile number receiving the funds.")
     Remarks: str = Field(..., description="Comments for the transaction (2–100 chars).")
@@ -89,7 +91,7 @@ class B2PRequest(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def validate(cls, values):
+    def _validate_fields(cls, values):
         """Validate CommandID, PartyB, Remarks, and Occassion."""
         if not isinstance(values, dict):
             return values
@@ -105,6 +107,8 @@ class B2PRequest(BaseModel):
         occasion = values.get("Occassion")
         if occasion is None:
             return values
+        if not isinstance(occasion, str):
+            raise ValueError("Occassion must be a string.")
         if len(occasion) == 0:
             values["Occassion"] = None
             return values
@@ -120,6 +124,8 @@ class B2PRequest(BaseModel):
             raise ValueError(
                 "Remarks is required and must be between 2 and 100 characters."
             )
+        if not isinstance(remarks, str):
+            raise ValueError("Remarks must be a string.")
         if len(remarks) < 2 or len(remarks) > 100:
             raise ValueError("Remarks must be between 2 and 100 characters.")
         return values
