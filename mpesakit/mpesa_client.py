@@ -10,6 +10,7 @@ from mpesakit.http_client._retry import DEFAULT_MAX_RETRIES
 if TYPE_CHECKING:
     from mpesakit.services.b2b import AsyncB2BService, B2BService
     from mpesakit.services.b2c import AsyncB2CService, B2CService
+    from mpesakit.services.b2p import AsyncB2PService, B2PService
     from mpesakit.services.balance import AsyncBalanceService, BalanceService
     from mpesakit.services.bill import AsyncBillService, BillService
     from mpesakit.services.c2b import AsyncC2BService, C2BService
@@ -80,6 +81,18 @@ class MpesaCallbackMixin:
         from mpesakit.b2c.schemas import B2CResultCallback
 
         return B2CResultCallback.model_validate(payload)
+
+    def process_b2p_callback(self, payload):
+        """Validate and parse a B2Pochi payment result callback."""
+        from mpesakit.b2p.schemas import B2PResultCallback
+
+        return B2PResultCallback.model_validate(payload)
+
+    def process_b2p_timeout(self, payload):
+        """Validate and parse a B2Pochi timeout notification."""
+        from mpesakit.b2p.schemas import B2PTimeoutCallback
+
+        return B2PTimeoutCallback.model_validate(payload)
 
     def process_b2b_callback(self, payload):
         """Process B2B Express Checkout callback payload.
@@ -191,6 +204,15 @@ class MpesaClient(MpesaCallbackMixin):
         from mpesakit.services.b2c import B2CService
 
         return B2CService(
+            http_client=self.http_client, token_manager=self.token_manager
+        )
+
+    @cached_property
+    def b2p(self) -> "B2PService":
+        """M-PESA Business to Pochi services."""
+        from mpesakit.services.b2p import B2PService
+
+        return B2PService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 
@@ -348,6 +370,15 @@ class AsyncMpesaClient(MpesaCallbackMixin):
         from mpesakit.services.b2c import AsyncB2CService
 
         return AsyncB2CService(
+            http_client=self.http_client, token_manager=self.token_manager
+        )
+
+    @cached_property
+    def b2p(self) -> "AsyncB2PService":
+        """M-PESA Business to Pochi services."""
+        from mpesakit.services.b2p import AsyncB2PService
+
+        return AsyncB2PService(
             http_client=self.http_client, token_manager=self.token_manager
         )
 

@@ -1,0 +1,110 @@
+---
+title: Business to Pochi (B2Pochi)
+description: Send Business to Pochi payment requests with sync or async clients and process result and timeout callbacks.
+---
+
+B2Pochi pays a customer's Pochi La Biashara wallet through
+`/mpesa/b2pochi/v1/paymentrequest`. The command is `BusinessPayToPochi`.
+Configure your Daraja credentials, initiator and disbursement shortcode for the
+selected environment before sending requests.
+
+## Send a payment
+
+The synchronous and asynchronous facades accept the same arguments. These
+examples use environment variables for credentials and recipient details.
+
+```python
+import os
+from uuid import uuid4
+
+payment = {
+    "originator_conversation_id": str(uuid4()),
+    "initiator_name": os.environ["MPESA_INITIATOR_NAME"],
+    "security_credential": os.environ["MPESA_SECURITY_CREDENTIAL"],
+    "amount": 10,
+    "party_a": os.environ["MPESA_SHORTCODE"],
+    "party_b": os.environ["MPESA_PHONE_NUMBER"],
+    "remarks": "Business payment",
+    "queue_timeout_url": "https://example.com/mpesa/b2p/timeout",
+    "result_url": "https://example.com/mpesa/b2p/result",
+    "occasion": "Invoice payment",
+}
+```
+
+### Synchronous client
+
+```python
+from mpesakit import MpesaClient
+
+client = MpesaClient(
+    consumer_key=os.environ["MPESA_CONSUMER_KEY"],
+    consumer_secret=os.environ["MPESA_CONSUMER_SECRET"],
+    environment="sandbox",
+)
+response = client.b2p.send_payment(**payment)
+```
+
+### Asynchronous client
+
+```python
+import asyncio
+from mpesakit import AsyncMpesaClient
+
+async def main():
+    async with AsyncMpesaClient(
+        consumer_key=os.environ["MPESA_CONSUMER_KEY"],
+        consumer_secret=os.environ["MPESA_CONSUMER_SECRET"],
+        environment="sandbox",
+    ) as client:
+        response = await client.b2p.send_payment(**payment)
+        # Persist the acknowledgement and conversation IDs for reconciliation.
+
+asyncio.run(main())
+```
+
+For direct access, construct `B2P` or `AsyncB2P` from `mpesakit.b2p` with the
+matching HTTP client and token manager, then pass a `B2PRequest` to
+`send_payment`.
+
+## Request fields
+
+| Facade argument | Daraja field | Notes |
+| --- | --- | --- |
+| `originator_conversation_id` | `OriginatorConversationID` | Unique request reference; persist it before submission. |
+| `initiator_name` | `InitiatorName` | Configured API initiator. |
+| `security_credential` | `SecurityCredential` | Encrypted initiator credential; keep it out of logs. |
+| `command_id` | `CommandID` | Defaults to `B2PCommandIDType.BusinessPayToPochi`. |
+| `amount` | `Amount` | Integer amount in KES. |
+| `party_a` | `PartyA` | Business shortcode. |
+| `party_b` | `PartyB` | Recipient's Kenyan phone number, normalized to a 12-digit MSISDN. |
+| `remarks` | `Remarks` | Between 2 and 100 characters. |
+| `queue_timeout_url` | `QueueTimeOutURL` | Public HTTPS endpoint for timeout notifications. |
+| `result_url` | `ResultURL` | Public HTTPS endpoint for final results. |
+| `occasion` | `Occassion` | Optional, up to 100 characters; omitted when unset. The wire spelling is intentional. |
+
+## Acknowledgements and callbacks
+
+`B2PResponse.is_successful` means Daraja accepted the request. It does **not**
+confirm that money reached the wallet. Persist `OriginatorConversationID` and
+`ConversationID`, then reconcile them with the result callback.
+
+Both unified clients expose synchronous callback parsing helpers:
+
+```python
+result = client.process_b2p_callback(result_payload)
+if result.is_successful:
+    receipt = result.Result.transaction_receipt
+    amount = result.Result.transaction_amount
+
+timeout = client.process_b2p_timeout(timeout_payload)
+```
+
+The corresponding schemas are `B2PResultCallback` and `B2PTimeoutCallback`.
+`B2PResultCallbackResponse().model_dump()` and
+`B2PTimeoutCallbackResponse().model_dump()` provide acknowledgement bodies for
+your callback endpoints.
+
+Validate callback origins using your application's webhook controls, match the
+stored references and amount, and handle duplicate notifications idempotently.
+A timeout is an unknown payment outcome. Reconcile it before initiating another
+payment. See [Webhooks Best Practices](./webhooks-best-practices.mdx).

@@ -75,6 +75,11 @@ const sidebars: SidebarsConfig = {
         },
         {
           type: 'doc',
+          id: 'b2p',
+          label: 'Business to Pochi (B2Pochi)',
+        },
+        {
+          type: 'doc',
           id: 'transaction-status',
           label: 'Transaction Status',
         },

@@ -8,6 +8,7 @@ from mpesakit.http_client import MpesaHttpClient
 from mpesakit.services import (
     B2BService,
     B2CService,
+    B2PService,
     BalanceService,
     BillService,
     C2BService,
@@ -70,6 +71,11 @@ def test_express_service_instance(client):
 def test_b2c_service_instance(client):
     """Test that the b2c service is an instance of B2CService."""
     assert isinstance(client.b2c, B2CService)
+
+
+def test_b2p_service_instance(client):
+    """Test that the b2p service is an instance of B2PService."""
+    assert isinstance(client.b2p, B2PService)
 
 
 def test_b2b_service_instance(client):
@@ -249,6 +255,29 @@ class TestCallbackProcessing:
         result = client.process_b2c_callback(payload)
         assert result.Result.ResultCode == 0
         assert result.Result.ConversationID == "AN41320161328197f28cc1d183985ef4f1"
+
+    def test_process_b2p_callback(self, client):
+        """Test processing B2Pochi callback payload."""
+        payload = {
+            "Result": {
+                "ResultType": 0,
+                "ResultCode": 0,
+                "ResultDesc": "The service request is processed successfully.",
+                "OriginatorConversationID": "53e3-4aa8-9fe0-8fb5e4092cdd3533373",
+                "ConversationID": "AG_20240706_2010364430d9bbdaf872",
+                "TransactionID": "SG632NMUAB",
+                "ResultParameters": {
+                    "ResultParameter": [
+                        {"Key": "TransactionAmount", "Value": 10},
+                        {"Key": "TransactionReceipt", "Value": "SG632NMUAB"},
+                    ]
+                },
+            }
+        }
+        result = client.process_b2p_callback(payload)
+        assert result.Result.ResultCode == 0
+        assert result.Result.ConversationID == "AG_20240706_2010364430d9bbdaf872"
+        assert result.Result.transaction_receipt == "SG632NMUAB"
 
     def test_process_b2b_callback(self, client):
         """Test processing B2B callback payload."""

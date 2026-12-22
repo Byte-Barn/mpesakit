@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .b2b import B2BService, AsyncB2BService
     from .b2c import B2CService, AsyncB2CService
+    from .b2p import B2PService, AsyncB2PService
     from .balance import BalanceService, AsyncBalanceService
     from .bill import BillService, AsyncBillService
     from .c2b import C2BService, AsyncC2BService
@@ -24,6 +25,8 @@ _MODULES = {
     "AsyncB2BService": "b2b",
     "B2CService": "b2c",
     "AsyncB2CService": "b2c",
+    "B2PService": "b2p",
+    "AsyncB2PService": "b2p",
     "BalanceService": "balance",
     "AsyncBalanceService": "balance",
     "BillService": "bill",
@@ -55,6 +58,8 @@ __all__ = [
     "AsyncB2BService",
     "B2CService",
     "AsyncB2CService",
+    "B2PService",
+    "AsyncB2PService",
     "BalanceService",
     "AsyncBalanceService",
     "BillService",

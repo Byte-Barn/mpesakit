@@ -124,6 +124,7 @@ Each API has a sync and an async client.
 | **STK Push** and **STK Query** | Ask a customer to pay with their M-Pesa PIN, then check the result |
 | **C2B** | Receive payments from customers on a paybill or till |
 | **B2C** and **B2C Account Top-up** | Send money to customers or staff, and top up the account that pays them |
+| **B2Pochi** | Pay a customer's Pochi La Biashara wallet ([guide](https://mpesakit.bytebarn.org/b2p)) |
 | **B2B Express Checkout** | Pay another merchant, approved by a USSD push to them |
 | **Business Paybill** and **Business Buy Goods** | Pay another business's paybill or till |
 | **Account Balance** | Check your account balance |
